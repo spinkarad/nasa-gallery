@@ -24,10 +24,10 @@ sealed interface NasaMedia {
     data class Video(
         override val id: MediaId,
         override val date: LocalDate,
-        val url: MediaUrl,
+        val url: MediaUrl?,
         override val title: MediaTitle,
         override val explanation: MediaExplanation,
-        val thumbnailUrl: MediaUrl,
+        val thumbnailUrl: MediaUrl?,
     ) : NasaMedia
 
     data class Other(

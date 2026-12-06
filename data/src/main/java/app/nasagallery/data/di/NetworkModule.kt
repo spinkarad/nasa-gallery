@@ -19,12 +19,12 @@ class NetworkModule {
     @Single
     fun networkService(): NasaMediaService {
         val interceptor = HttpLoggingInterceptor()
-        interceptor.setLevel(HttpLoggingInterceptor.Level.BODY)
+        interceptor.setLevel(HttpLoggingInterceptor.Level.BASIC)
         val okHttp = OkHttpClient.Builder().addInterceptor(interceptor).build()
         val json = Json { ignoreUnknownKeys = true }
         val contentType = "application/json".toMediaType()
         return Retrofit.Builder()
-            .baseUrl("https://api.nasa.gov/")
+            .baseUrl("https://science.nasa.gov/")
             .addConverterFactory(json.asConverterFactory(contentType))
             .client(okHttp)
             .addCallAdapterFactory(ApiResponseCallAdapterFactory.create())

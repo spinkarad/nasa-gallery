@@ -41,6 +41,12 @@ android {
 
 dependencies {
     testImplementation libs.junit
+    testImplementation libs.mockwebserver
+    testImplementation libs.kotlinx.coroutines.test
+    testImplementation libs.kotlinx.serialization.json
+    testImplementation libs.retrofit
+    testImplementation libs.retrofit2.kotlinx.serialization.converter
+    testImplementation libs.sandwich
     androidTestImplementation libs.ext.junit
 
     implementation(project(":domain"))

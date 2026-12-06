@@ -20,13 +20,19 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -129,14 +135,22 @@ private fun Image(url: String, modifier: Modifier = Modifier) =
     )
 
 @Composable
-private fun Explanation(text: String, modifier: Modifier = Modifier) = LinkifyText(
-    text = text,
-    fontSize = 15.sp,
-    color = MaterialColors.Gray[600],
-    modifier = modifier
-        .padding(horizontal = 16.dp)
-        .padding(bottom = 16.dp)
-)
+private fun Explanation(text: String, modifier: Modifier = Modifier) {
+    val explanation = remember(text) {
+        AnnotatedString.fromHtml(
+            text,
+            linkStyles = TextLinkStyles(style = SpanStyle(textDecoration = TextDecoration.Underline)),
+        )
+    }
+    Text(
+        text = explanation,
+        fontSize = 15.sp,
+        color = MaterialColors.Gray[600],
+        modifier = modifier
+            .padding(horizontal = 16.dp)
+            .padding(bottom = 16.dp),
+    )
+}
 
 @Composable
 private fun GradientBox(modifier: Modifier = Modifier) = Box(

@@ -10,7 +10,7 @@
 ## About The Project
 
 Nasa Gallery is a sample android app to prove new concepts a try 3rd party libraries.
-The app consumes [nasa apod api](https://github.com/nasa/apod-api)
+The app consumes [nasa apod api](https://api.nasa.gov/assets/files/apod/APOD-APIs-and-RSS-info.pdf)
 
 ### Tech stack
 

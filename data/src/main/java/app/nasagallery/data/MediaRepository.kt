@@ -2,8 +2,11 @@ package app.nasagallery.data
 
 
 import app.nasagallery.common.ConnectionError
+import app.nasagallery.common.HttpError
 import app.nasagallery.common.entity.MediaId
 import com.skydoves.sandwich.ApiResponse
+import com.skydoves.sandwich.retrofit.raw
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import kotlin.time.Clock
@@ -13,6 +16,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.todayIn
 import org.koin.core.annotation.Singleton
+import java.io.IOException
 
 @Singleton
 class MediaRepository(
@@ -32,13 +36,17 @@ class MediaRepository(
                     .sortedByDescending { it.date }).distinct()
                     .also { cache = it }
             }
+            .onFailure { if (it is CancellationException) throw it }
 
     private suspend fun fetch(): List<NasaMediaDto> {
         val (startDate, endDate) = getDateRange().getOrThrow()
         return withContext(ioDispatcher) {
             when (val response = networkService.getMedia(startDate, endDate)) {
-                is ApiResponse.Failure.Error -> throw InternalError()
-                is ApiResponse.Failure.Exception -> throw ConnectionError()
+                is ApiResponse.Failure.Error -> throw HttpError(response.raw.code)
+                is ApiResponse.Failure.Exception -> when (val error = response.throwable) {
+                    is IOException -> throw ConnectionError(error)
+                    else -> throw error
+                }
                 is ApiResponse.Success -> response.data
             }
         }
@@ -53,10 +61,12 @@ class MediaRepository(
         }
         val startDate = lastDate
             .minusDays(PAGE_SIZE)
-            .toString()
-        val endDate = lastDate.toString()
+            .toDateCode()
+        val endDate = lastDate.toDateCode()
         startDate to endDate
     }
+
+    private fun LocalDate.toDateCode() = toString().replace("-", "").takeLast(6)
 
     private fun LocalDate.minusDays(count: Int) = this.minus(count, DateTimeUnit.DAY)
 

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.nasagallery.R
 import app.nasagallery.common.ConnectionError
+import app.nasagallery.common.HttpError
 import app.nasagallery.common.ImageResource
 import app.nasagallery.common.StringHolder
 import app.nasagallery.domain.GetMediaUseCase
@@ -64,7 +65,11 @@ class HomeViewModel(
         val items = viewState.value.items.filterMedia()
         val loadingState =
             viewState.value as? HomeUIState.Loading ?: return HomeUIState.Success(items)
-        val canTryAgain = error is ConnectionError
+        val canTryAgain = when (error) {
+            is ConnectionError -> true
+            is HttpError -> error.canRetry
+            else -> false
+        }
         return when (loadingState) {
             is HomeUIState.Loading.Initial -> {
                 HomeUIState.Error.Initial(
