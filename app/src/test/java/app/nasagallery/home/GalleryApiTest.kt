@@ -5,6 +5,7 @@ import app.nasagallery.data.MediaRepository
 import app.nasagallery.data.NasaMedia
 import app.nasagallery.data.NasaMediaDtoToNasaMedia
 import app.nasagallery.data.NasaMediaService
+import app.nasagallery.data.VideoSourceResolver
 import app.nasagallery.domain.GetMediaUseCase
 import com.skydoves.sandwich.retrofit.adapters.ApiResponseCallAdapterFactory
 import kotlinx.coroutines.CoroutineScope
@@ -27,6 +28,7 @@ import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -86,6 +88,21 @@ class GalleryApiTest {
         assertTrue(media.first() is NasaMedia.Video)
         assertTrue(media.last() is NasaMedia.Other)
         assertEquals("https://images.example.com/2026-12-06.jpg", (media.first() as NasaMedia.Video).thumbnailUrl?.value)
+    }
+
+    @Test
+    fun videoHtmlSource_exposesPlayableMediaUrl() = runTest {
+        val html = "<video controls><source src=\"https://media.example.com/movie.mp4?a=1&amp;b=2\" type=\"video/mp4\"></video>"
+        server.enqueue(json(feed("video").replace("<html></html>", html.replace("\"", "\\\""))))
+        val media = repository().getMedia().getOrThrow().single() as NasaMedia.Video
+        assertEquals("https://media.example.com/movie.mp4?a=1&b=2", media.url?.value)
+    }
+
+    @Test
+    fun embeddedWebpage_doesNotBecomeANativeVideoUrl() = runTest {
+        server.enqueue(json(feed("iframe")))
+        val media = repository().getMedia().getOrThrow().single() as NasaMedia.Video
+        assertNull(media.url)
     }
 
     @Test
@@ -149,7 +166,7 @@ class GalleryApiTest {
             .addConverterFactory(Json { ignoreUnknownKeys = true }.asConverterFactory("application/json".toMediaType()))
             .addCallAdapterFactory(ApiResponseCallAdapterFactory.create())
             .build().create(NasaMediaService::class.java)
-        return MediaRepository(service, NasaMediaDtoToNasaMedia(), Dispatchers.IO, clock)
+        return MediaRepository(service, NasaMediaDtoToNasaMedia(VideoSourceResolver()), Dispatchers.IO, clock)
     }
 
     private fun viewModel() = HomeViewModel(GetMediaUseCase(repository())).also {

@@ -53,6 +53,7 @@ import app.nasagallery.common.entity.MediaTitle
 import app.nasagallery.common.entity.MediaUrl
 import app.nasagallery.common.get
 import app.nasagallery.common.isNotNull
+import app.nasagallery.detail.video.DetailVideoPlayer
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import org.koin.androidx.compose.koinViewModel
@@ -76,12 +77,19 @@ private fun DetailScreenContent(state: DetailUIState) {
             DetailColumn() {
                 val url = state.url?.value
                 Box(Modifier.padding(top = innerPadding.calculateTopPadding())) {
-                    if (url.isNotNull()) Image(url)
-                    GradientBox(Modifier.align(Alignment.BottomCenter))
-                    GradientBox(
+                    if (state.videoUrl != null) {
+                        DetailVideoPlayer(state.videoUrl.value, Modifier.fillMaxWidth())
+                    } else if (url.isNotNull()) {
+                        Image(url)
+                    }
+                    if (!state.isVideo) GradientBox(Modifier.align(Alignment.BottomCenter))
+                    if (!state.isVideo) GradientBox(
                         Modifier
                             .rotate(180f)
                             .align(Alignment.TopCenter))
+                }
+                if (state.isVideo && state.videoUrl == null) {
+                    Text(stringResource(R.string.video_unavailable), Modifier.padding(16.dp), color = MaterialColors.Gray[400])
                 }
                 Explanation(
                     state.explanation.value,

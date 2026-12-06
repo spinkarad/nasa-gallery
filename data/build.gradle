@@ -42,6 +42,7 @@ dependencies {
     implementation libs.koin.annotations
 
     /*Network*/
+    implementation libs.jsoup
     implementation libs.retrofit
     implementation platform(libs.okhttp.bom)
     implementation libs.okhttp

@@ -22,6 +22,10 @@ class DetailViewModel(
                 is NasaMedia.Video -> thumbnailUrl
                 is NasaMedia.Other -> null
             }
-            DetailUIState(title, url, explanation)
+            DetailUIState(
+                title, url, explanation,
+                videoUrl = (this as? NasaMedia.Video)?.url,
+                isVideo = this is NasaMedia.Video,
+            )
         }
 }

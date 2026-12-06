@@ -9,7 +9,7 @@ import kotlinx.datetime.LocalDate
 import org.koin.core.annotation.Single
 
 @Single
-class NasaMediaDtoToNasaMedia : Mapper<List<NasaMediaDto>, Result<List<NasaMedia>>> {
+class NasaMediaDtoToNasaMedia(private val videoSourceResolver: VideoSourceResolver) : Mapper<List<NasaMediaDto>, Result<List<NasaMedia>>> {
     override suspend fun map(from: List<NasaMediaDto>) = runCatching {
         from.map { dto ->
             with(dto) {
@@ -21,7 +21,7 @@ class NasaMediaDtoToNasaMedia : Mapper<List<NasaMediaDto>, Result<List<NasaMedia
                 when (mediaType) {
                     "image" if imageUrl != null -> NasaMedia.Image(id, date, imageUrl, title, explanation)
                     "video", "iframe" -> NasaMedia.Video(
-                        id, date, url?.takeIf { it.isNotBlank() }?.let(::MediaUrl), title, explanation, imageUrl
+                        id, date, videoSourceResolver.resolve(basicHtml), title, explanation, imageUrl
                     )
                     else -> NasaMedia.Other(id, date, title, explanation)
                 }

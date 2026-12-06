@@ -13,4 +13,6 @@ data class NasaMediaDto(
     val mediaType: String,
     val title: String,
     val url: String? = null,
+    @SerialName("basic_html")
+    val basicHtml: String? = null,
 )
