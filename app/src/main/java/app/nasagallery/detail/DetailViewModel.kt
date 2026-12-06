@@ -26,6 +26,7 @@ class DetailViewModel(
                 title, url, explanation,
                 videoUrl = (this as? NasaMedia.Video)?.url,
                 isVideo = this is NasaMedia.Video,
+                externalVideoUrl = (this as? NasaMedia.Video)?.externalUrl,
             )
         }
 }

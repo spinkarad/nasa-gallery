@@ -6,6 +6,7 @@
     <string name="try_again">Try again</string>
     <string name="unknown_error">Something went wrong. Please try again later.</string>
     <string name="lorem_ipsum">Lorem ipsum dolor sit amet, consectetuer adipiscing elit. Donec vitae arcu. Vivamus luctus egestas leo. Aenean vel massa quis mauris vehicula lacinia. Nullam rhoncus aliquam metus. Vestibulum fermentum tortor id mi. Praesent vitae arcu tempor neque lacinia pretium. Sed ut perspiciatis unde omnis iste natus error sit voluptatem accusantium doloremque laudantium, totam rem aperiam, eaque ipsa quae ab illo inventore veritatis et quasi architecto beatae vitae dicta sunt explicabo. Vivamus luctus egestas leo. In convallis. Donec quis nibh at felis congue commodo. Nulla est. In laoreet, magna id viverra tincidunt, sem odio bibendum justo, vel imperdiet sapien wisi sed libero. Aliquam ornare wisi eu metus.</string>
+    <string name="open_video_externally">Open video in browser</string>
     <string name="play_video">Play video</string>
     <string name="pause_video">Pause video</string>
     <string name="video_playback_error">Video could not be played.</string>

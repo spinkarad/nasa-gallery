@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -54,6 +55,7 @@ import app.nasagallery.common.entity.MediaUrl
 import app.nasagallery.common.get
 import app.nasagallery.common.isNotNull
 import app.nasagallery.detail.video.DetailVideoPlayer
+import app.nasagallery.detail.video.ExternalVideoPreview
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import org.koin.androidx.compose.koinViewModel
@@ -63,12 +65,13 @@ data class DetailScreen(val id: MediaId) : Screen {
     @Composable
     override fun Content() {
         val viewModel: DetailViewModel = koinViewModel(parameters = { parametersOf(id) })
-        DetailScreenContent(viewModel.media ?: return)
+        val uriHandler = LocalUriHandler.current
+        DetailScreenContent(viewModel.media ?: return, uriHandler::openUri)
     }
 }
 
 @Composable
-private fun DetailScreenContent(state: DetailUIState) {
+private fun DetailScreenContent(state: DetailUIState, onOpenExternalVideo: (String) -> Unit) {
     NasaGalleryTheme {
         Scaffold(
             topBar = { DetailTopBar(state.title.value) },
@@ -79,6 +82,11 @@ private fun DetailScreenContent(state: DetailUIState) {
                 Box(Modifier.padding(top = innerPadding.calculateTopPadding())) {
                     if (state.videoUrl != null) {
                         DetailVideoPlayer(state.videoUrl.value, Modifier.fillMaxWidth())
+                    } else if (state.externalVideoUrl != null) {
+                        ExternalVideoPreview(
+                            thumbnailUrl = url,
+                            onPlayClick = { onOpenExternalVideo(state.externalVideoUrl.value) },
+                        )
                     } else if (url.isNotNull()) {
                         Image(url)
                     }
@@ -88,7 +96,7 @@ private fun DetailScreenContent(state: DetailUIState) {
                             .rotate(180f)
                             .align(Alignment.TopCenter))
                 }
-                if (state.isVideo && state.videoUrl == null) {
+                if (state.isVideo && state.videoUrl == null && state.externalVideoUrl == null) {
                     Text(stringResource(R.string.video_unavailable), Modifier.padding(16.dp), color = MaterialColors.Gray[400])
                 }
                 Explanation(
@@ -176,7 +184,8 @@ private fun DetailScreenPreview() {
             MediaTitle("Title"),
             MediaUrl(""),
             MediaExplanation(stringResource(R.string.lorem_ipsum)),
-        )
+        ),
+        onOpenExternalVideo = {},
     )
 }
 

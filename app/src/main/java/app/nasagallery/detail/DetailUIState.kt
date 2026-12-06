@@ -10,4 +10,5 @@ data class DetailUIState(
     val explanation: MediaExplanation,
     val videoUrl: MediaUrl? = null,
     val isVideo: Boolean = false,
+    val externalVideoUrl: MediaUrl? = null,
 )

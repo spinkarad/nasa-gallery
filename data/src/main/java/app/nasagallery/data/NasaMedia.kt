@@ -28,6 +28,7 @@ sealed interface NasaMedia {
         override val title: MediaTitle,
         override val explanation: MediaExplanation,
         val thumbnailUrl: MediaUrl?,
+        val externalUrl: MediaUrl? = null,
     ) : NasaMedia
 
     data class Other(

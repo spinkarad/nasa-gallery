@@ -20,9 +20,15 @@ class NasaMediaDtoToNasaMedia(private val videoSourceResolver: VideoSourceResolv
                 val imageUrl = hdUrl?.takeIf { it.isNotBlank() }?.let(::MediaUrl)
                 when (mediaType) {
                     "image" if imageUrl != null -> NasaMedia.Image(id, date, imageUrl, title, explanation)
-                    "video", "iframe" -> NasaMedia.Video(
-                        id, date, videoSourceResolver.resolve(basicHtml), title, explanation, imageUrl
-                    )
+                    "video", "iframe" -> {
+                        val videoUrl = videoSourceResolver.resolve(basicHtml)
+                        NasaMedia.Video(
+                            id, date, videoUrl, title, explanation, imageUrl,
+                            externalUrl = if (videoUrl == null) {
+                                url?.takeIf { it.startsWith("https://") }?.let(::MediaUrl)
+                            } else null,
+                        )
+                    }
                     else -> NasaMedia.Other(id, date, title, explanation)
                 }
             }

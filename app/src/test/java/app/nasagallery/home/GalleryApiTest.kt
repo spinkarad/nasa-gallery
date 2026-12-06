@@ -1,6 +1,7 @@
 package app.nasagallery.home
 
 import androidx.lifecycle.ViewModelStore
+import app.nasagallery.detail.DetailViewModel
 import app.nasagallery.data.MediaRepository
 import app.nasagallery.data.NasaMedia
 import app.nasagallery.data.NasaMediaDtoToNasaMedia
@@ -94,15 +95,29 @@ class GalleryApiTest {
     fun videoHtmlSource_exposesPlayableMediaUrl() = runTest {
         val html = "<video controls><source src=\"https://media.example.com/movie.mp4?a=1&amp;b=2\" type=\"video/mp4\"></video>"
         server.enqueue(json(feed("video").replace("<html></html>", html.replace("\"", "\\\""))))
-        val media = repository().getMedia().getOrThrow().single() as NasaMedia.Video
+        val repository = repository()
+        val media = repository.getMedia().getOrThrow().single() as NasaMedia.Video
         assertEquals("https://media.example.com/movie.mp4?a=1&b=2", media.url?.value)
+        assertNull(requireNotNull(DetailViewModel(media.id, repository).media).externalVideoUrl)
     }
 
     @Test
-    fun embeddedWebpage_doesNotBecomeANativeVideoUrl() = runTest {
+    fun embeddedVideo_detailOffersOriginalPageInsteadOfNativePlayback() = runTest {
         server.enqueue(json(feed("iframe")))
-        val media = repository().getMedia().getOrThrow().single() as NasaMedia.Video
-        assertNull(media.url)
+        val repository = repository()
+        val media = repository.getMedia().getOrThrow().single()
+        val detail = requireNotNull(DetailViewModel(media.id, repository).media)
+        assertNull(detail.videoUrl)
+        assertEquals("https://science.nasa.gov/article/2026-12-06/", detail.externalVideoUrl?.value)
+    }
+
+    @Test
+    fun embeddedVideo_nonWebUrlIsNotOfferedForRedirect() = runTest {
+        server.enqueue(json(feed("iframe").replace("https://science.nasa.gov/article/2026-12-06/", "javascript:alert(1)")))
+        val repository = repository()
+        val media = repository.getMedia().getOrThrow().single()
+        val detail = requireNotNull(DetailViewModel(media.id, repository).media)
+        assertNull(detail.externalVideoUrl)
     }
 
     @Test
