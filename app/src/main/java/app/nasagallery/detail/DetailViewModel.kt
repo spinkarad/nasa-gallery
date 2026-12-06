@@ -7,11 +7,12 @@ import app.nasagallery.common.entity.MediaId
 import app.nasagallery.data.MediaRepository
 import app.nasagallery.data.NasaMedia
 import app.nasagallery.R
-import org.koin.android.annotation.KoinViewModel
+import org.koin.core.annotation.KoinViewModel
+import org.koin.core.annotation.InjectedParam
 
 @KoinViewModel
 class DetailViewModel(
-    private val id: MediaId,
+    @InjectedParam private val id: MediaId,
     private val repository: MediaRepository,
 ) : ViewModel() {
     val media: DetailUIState?

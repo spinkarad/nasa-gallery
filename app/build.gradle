@@ -1,14 +1,16 @@
 plugins {
-    id 'kotlin-kapt'
     id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
-    id 'com.google.devtools.ksp'
+    alias(libs.plugins.koin.compiler)
     alias(libs.plugins.compose.compiler)
 }
 
 android {
     namespace 'app.nasagallery'
-    compileSdk 35
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId "app.nasagallery"
@@ -30,35 +32,17 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = '17'
-    }
 
     buildFeatures {
         compose true
+        buildConfig true
     }
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.4.2"
-    }
-
-    sourceSets {
-        main.java.srcDirs += 'src/main/kotlin'
-        test.java.srcDirs += 'src/test/kotlin'
-    }
-    // For KSP
-    applicationVariants.configureEach { variant ->
-        kotlin.sourceSets {
-            named(name){
-                kotlin.srcDir("build/generated/ksp/${variant.name}/kotlin")
-            }
-        }
-    }
-}
-kotlin.sourceSets.configureEach {
-    it.languageSettings.enableLanguageFeature("DataObjects")
 }
 
 dependencies {
+    testImplementation libs.junit
+    androidTestImplementation libs.ext.junit
+
     implementation(project(":domain"))
     implementation(project(":common"))
 
@@ -77,6 +61,7 @@ dependencies {
     implementation libs.lifecycle.viewmodel.ktx
     implementation libs.lifecycle.runtime.compose
     implementation libs.coil.compose
+    implementation libs.coil.network.okhttp
     implementation libs.accompanist.placeholder.material
     // Android Studio Preview support
     implementation libs.ui.tooling.preview
@@ -85,13 +70,9 @@ dependencies {
 
     /* Koin */
     implementation libs.koin.android
-    ksp libs.koin.ksp.compiler
     implementation libs.koin.annotations
     implementation libs.koin.androidx.compose
 
 
-}
-kapt {
-    correctErrorTypes true
 }
 

@@ -1,9 +1,8 @@
 package app.nasagallery.data.di
 
 import app.nasagallery.data.NasaMediaService
-import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
-import com.skydoves.sandwich.adapters.ApiResponseCallAdapterFactory
-import kotlinx.serialization.ExperimentalSerializationApi
+import retrofit2.converter.kotlinx.serialization.asConverterFactory
+import com.skydoves.sandwich.retrofit.adapters.ApiResponseCallAdapterFactory
 import kotlinx.serialization.json.Json
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient

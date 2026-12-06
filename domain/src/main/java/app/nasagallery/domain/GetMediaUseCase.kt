@@ -4,7 +4,7 @@ import app.nasagallery.data.MediaRepository
 import app.nasagallery.data.NasaMedia
 import app.nasagallery.domain.entity.Day
 import app.nasagallery.domain.entity.NasaMediaDomain
-import kotlinx.datetime.Clock
+import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.todayIn
