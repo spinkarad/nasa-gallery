@@ -19,12 +19,14 @@ import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
@@ -34,6 +36,7 @@ import androidx.compose.ui.text.TextLinkStyles
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -71,10 +74,13 @@ data class DetailScreen(val id: MediaId) : Screen {
 }
 
 @Composable
+@OptIn(ExperimentalMaterial3Api::class)
 private fun DetailScreenContent(state: DetailUIState, onOpenExternalVideo: (String) -> Unit) {
     NasaGalleryTheme {
+        val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
         Scaffold(
-            topBar = { DetailTopBar(state.title.value) },
+            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+            topBar = { DetailTopBar(state.title.value, scrollBehavior) },
             containerColor = Color.Black,
         ) { innerPadding ->
             DetailColumn() {
@@ -110,10 +116,14 @@ private fun DetailScreenContent(state: DetailUIState, onOpenExternalVideo: (Stri
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun DetailTopBar(text: String) {
+private fun DetailTopBar(text: String, scrollBehavior: TopAppBarScrollBehavior) {
     val navigator = LocalNavigator.current
     LargeTopAppBar(
-        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Black.alpha70),
+        scrollBehavior = scrollBehavior,
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = Color.Black.alpha70,
+            scrolledContainerColor = Color.Black.alpha70,
+        ),
         navigationIcon = {
             IconButton(onClick = { navigator?.pop() }) {
                 CommonIcon(R.drawable.arrow_back, tint = MaterialColors.Gray[700])
@@ -122,7 +132,8 @@ private fun DetailTopBar(text: String) {
         title = {
             Text(
                 text = text,
-                fontSize = 28.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 color = MaterialColors.DeepPurple[200],
                 fontWeight = FontWeight(700),
             )
