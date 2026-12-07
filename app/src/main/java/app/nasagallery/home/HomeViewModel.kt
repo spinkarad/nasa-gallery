@@ -10,6 +10,7 @@ import app.nasagallery.common.StringHolder
 import app.nasagallery.domain.GetMediaUseCase
 import app.nasagallery.domain.entity.Day
 import app.nasagallery.domain.entity.NasaMediaDomain
+import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -91,7 +92,7 @@ class HomeViewModel(
                 val dateStringHolder = when (val day = media.day) {
                     Day.Today -> StringHolder.Resource(R.string.today)
                     Day.Yesterday -> StringHolder.Resource(R.string.yesterday)
-                    is Day.Other -> StringHolder.Value(day.date)
+                    is Day.Other -> StringHolder.Date(LocalDate.parse(day.date))
                 }
 
                 with(media) {

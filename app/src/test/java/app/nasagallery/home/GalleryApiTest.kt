@@ -8,6 +8,7 @@ import app.nasagallery.data.NasaMediaDtoToNasaMedia
 import app.nasagallery.data.NasaMediaService
 import app.nasagallery.data.VideoSourceResolver
 import app.nasagallery.domain.GetMediaUseCase
+import app.nasagallery.domain.entity.Day
 import com.skydoves.sandwich.retrofit.adapters.ApiResponseCallAdapterFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -129,6 +130,16 @@ class GalleryApiTest {
     }
 
     @Test
+    fun relativeDateLabels_monthAndYearBoundaries_keepOlderEntriesDated() = runTest {
+        server.enqueue(json("[${entry("image")},${entry("image", "2026-12-05")},${entry("image", "2026-11-06")},${entry("image", "2025-12-06")}]"))
+        val media = GetMediaUseCase(repository(), clock)().getOrThrow()
+        assertEquals(
+            listOf(Day.Today, Day.Yesterday, Day.Other("2026-11-06"), Day.Other("2025-12-06")),
+            media.map { it.day },
+        )
+    }
+
+    @Test
     fun serverFailureShowsRetryAndRetryLoadsGallery() = runTest {
         server.enqueue(MockResponse().setResponseCode(503))
         server.enqueue(json(feed("image")))
@@ -184,7 +195,7 @@ class GalleryApiTest {
         return MediaRepository(service, NasaMediaDtoToNasaMedia(VideoSourceResolver()), Dispatchers.IO, clock)
     }
 
-    private fun viewModel() = HomeViewModel(GetMediaUseCase(repository())).also {
+    private fun viewModel() = HomeViewModel(GetMediaUseCase(repository(), clock)).also {
         store.put("gallery-${System.identityHashCode(it)}", it)
         collectionScope.launch { it.viewState.collect() }
     }

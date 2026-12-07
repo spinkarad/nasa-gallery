@@ -2,7 +2,6 @@ package app.nasagallery.home
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +21,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults.cardColors
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Scaffold
@@ -35,7 +35,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -51,18 +50,14 @@ import app.nasagallery.common.CommonAsyncImage
 import app.nasagallery.common.CommonIcon
 import app.nasagallery.common.HorizontalSpacer
 import app.nasagallery.common.ImageResource
-import app.nasagallery.common.MaterialColors
 import app.nasagallery.common.PreviewData
 import app.nasagallery.common.StringHolder
 import app.nasagallery.common.VerticalGradient
 import app.nasagallery.common.VerticalSpacer
 import app.nasagallery.common.alpha10
 import app.nasagallery.common.alpha30
-import app.nasagallery.common.alpha50
-import app.nasagallery.common.alpha70
 import app.nasagallery.common.entity.MediaId
 import app.nasagallery.common.entity.MediaTitle
-import app.nasagallery.common.get
 import app.nasagallery.common.lastVisibleItem
 import app.nasagallery.detail.DetailScreen
 import cafe.adriel.voyager.core.screen.Screen
@@ -70,6 +65,7 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import com.google.accompanist.placeholder.PlaceholderHighlight
 import com.google.accompanist.placeholder.placeholder
 import com.google.accompanist.placeholder.shimmer
+import kotlinx.datetime.LocalDate
 import org.koin.androidx.compose.koinViewModel
 
 
@@ -101,7 +97,7 @@ private fun HomeScreenContent(
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             topBar = { HomeTopBar(scrollBehavior) },
-            containerColor = Color.Black,
+            containerColor = MaterialTheme.colorScheme.background,
         ) { innerPadding ->
 
             when (state) {
@@ -161,15 +157,15 @@ private fun HomeTopBar(scrollBehavior: TopAppBarScrollBehavior) =
     TopAppBar(
         scrollBehavior = scrollBehavior,
         colors = TopAppBarDefaults.topAppBarColors(
-            containerColor = Color.Black.alpha70,
-            scrolledContainerColor = Color.Black.alpha70,
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
+            scrolledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
         ),
         title = {
             Text(
                 text = stringResource(R.string.app_name),
-                fontSize = 32.sp,
-                color = MaterialColors.DeepPurple[100],
-                fontWeight = FontWeight(900),
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold,
             )
         },
     )
@@ -190,7 +186,7 @@ private fun ImageItem(
         Box {
             Image(item.imageResource)
             ImageInfoColumn(Modifier.align(Alignment.BottomStart)) {
-                Row {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Date(item.date.string)
                     HorizontalSpacer(8.dp)
                     if (item.isVideo) VideoBadge()
@@ -218,17 +214,21 @@ private fun ItemCard(
     onClick: (() -> Unit) = {},
     content: @Composable ColumnScope.() -> Unit = {}
 ) = OutlinedCard(
-    colors = cardColors(containerColor = MaterialColors.Gray[900]),
+    colors = cardColors(containerColor = MaterialTheme.colorScheme.surface),
     modifier = modifier
         .fillMaxWidth()
         .requiredHeight(item.height)
         .placeholder(
             item is GalleryItem.Skeleton,
-            MaterialColors.Gray[900],
+            MaterialTheme.colorScheme.surfaceContainer,
             RoundedCornerShape(16.dp),
-            PlaceholderHighlight.shimmer(MaterialColors.Gray[800]),
+            PlaceholderHighlight.shimmer(MaterialTheme.colorScheme.surfaceContainerHighest),
         ),
-    border = BorderStroke(1.dp, item.highLightColor),
+    border = BorderStroke(
+        1.dp,
+        if (item.isToday) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
+    ),
     onClick = onClick,
     content = content,
 )
@@ -246,15 +246,15 @@ private fun ErrorContent(
         verticalArrangement = Arrangement.Center,
         modifier = Modifier.weight(1f),
     ) {
-        val textColor = MaterialColors.Gray[400]
-        val warningColor = MaterialColors.Red[800]
+        val textColor = MaterialTheme.colorScheme.onSurfaceVariant
+        val warningColor = MaterialTheme.colorScheme.error
         if (isFullScreen) {
             Box(
                 Modifier.background(warningColor.alpha10, RoundedCornerShape(20.dp))
             ) {
                 CommonIcon(
                     R.drawable.ic_warning,
-                    tint = warningColor.alpha30,
+                    tint = warningColor,
                     modifier = Modifier
                         .padding(16.dp)
                         .requiredSize(56.dp)
@@ -280,8 +280,8 @@ private fun ErrorContent(
                 Text(
                     text = stringResource(R.string.try_again),
                     fontSize = 17.sp,
-                    color = textColor,
-                    fontWeight = FontWeight(900)
+                    color = MaterialTheme.colorScheme.primary,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }
@@ -296,7 +296,7 @@ private fun ImageInfoColumn(
 ) = Column(
     modifier = modifier
         .fillMaxWidth()
-        .background(VerticalGradient.transparentToDarkGray)
+        .background(VerticalGradient.imageScrim)
         .padding(12.dp)
         .padding(top = 48.dp),
     content = content,
@@ -305,28 +305,29 @@ private fun ImageInfoColumn(
 @Composable
 private fun ImageTitle(text: String, modifier: Modifier = Modifier) = Text(
     text,
-    fontWeight = FontWeight(500),
-    fontSize = 17.sp,
-    color = MaterialColors.DeepPurple[100],
+    style = MaterialTheme.typography.titleMedium,
+    fontWeight = FontWeight.SemiBold,
+    color = MaterialTheme.colorScheme.onSurface,
     modifier = modifier
 )
 
 @Composable
-private fun Date(text: String) = Badge(text, MaterialColors.Gray[200])
+private fun Date(text: String) = Text(
+    text = text,
+    style = MaterialTheme.typography.labelLarge,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+)
 
 @Composable
-private fun VideoBadge() = Badge(stringResource(R.string.video), MaterialColors.Cyan[100])
-
-
-@Composable
-private fun Badge(text: String, color: Color, modifier: Modifier = Modifier) = Text(
-    text,
-    fontSize = 14.sp,
-    color = color,
-    modifier = modifier
-        .border(1.dp, color.alpha50, RoundedCornerShape(8.dp))
+private fun VideoBadge() = Text(
+    text = stringResource(R.string.video),
+    style = MaterialTheme.typography.labelMedium,
+    color = MaterialTheme.colorScheme.primary,
+    modifier = Modifier
+        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f), RoundedCornerShape(6.dp))
         .padding(horizontal = 6.dp, vertical = 2.dp),
 )
+
 
 @Composable
 @Preview
@@ -352,7 +353,7 @@ private fun SuccessPreview() {
             GalleryItem.Media(
                 id = MediaId(""),
                 isToday = false,
-                date = StringHolder.Value("2023-05-17"),
+                date = StringHolder.Date(LocalDate(2023, 5, 17)),
                 title = MediaTitle("Title3"),
                 imageResource = PreviewData.image,
                 isVideo = true

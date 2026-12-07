@@ -6,12 +6,15 @@ import app.nasagallery.domain.entity.Day
 import app.nasagallery.domain.entity.NasaMediaDomain
 import kotlin.time.Clock
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.minus
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.todayIn
 import org.koin.core.annotation.Factory
 
 @Factory
-class GetMediaUseCase(private val repository: MediaRepository) {
+class GetMediaUseCase(
+    private val repository: MediaRepository,
+    private val clock: Clock,
+) {
 
     suspend operator fun invoke(): Result<List<NasaMediaDomain>> =
         repository.getMedia().mapCatching { list ->
@@ -19,11 +22,11 @@ class GetMediaUseCase(private val repository: MediaRepository) {
         }
 
     private fun getDomainMedia(from: NasaMedia): NasaMediaDomain {
-        val todayDate = Clock.System.todayIn(TimeZone.UTC)
-        val dayDiff = with(from.date - todayDate) { months + days }
+        val todayDate = clock.todayIn(TimeZone.UTC)
+        val dayDiff = from.date.daysUntil(todayDate)
         val day = when (dayDiff) {
             0 -> Day.Today
-            -1 -> Day.Yesterday
+            1 -> Day.Yesterday
             else -> Day.Other("${from.date}")
         }
         val imgUrl = when (from) {
