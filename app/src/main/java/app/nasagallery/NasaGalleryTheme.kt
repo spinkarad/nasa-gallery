@@ -1,33 +1,36 @@
 package app.nasagallery
 
-import androidx.compose.material.ripple.RippleAlpha
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RippleConfiguration
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import app.nasagallery.common.MaterialColors
-import app.nasagallery.common.get
+import androidx.compose.ui.graphics.Color
 
-@OptIn(ExperimentalMaterial3Api::class)
-private val NasaGalleryRippleConfiguration =
-    RippleConfiguration(
-        color = MaterialColors.DeepPurple[300],
-        rippleAlpha = RippleAlpha(0f, 0f, 0f, 0.3f)
-    )
+private val NasaGalleryColors = darkColorScheme(
+    primary = Color(0xFFB6A1FF),
+    onPrimary = Color(0xFF23164D),
+    primaryContainer = Color(0xFF392B61),
+    onPrimaryContainer = Color(0xFFE9DDFF),
+    secondary = Color(0xFFAEB7C6),
+    onSecondary = Color(0xFF19202B),
+    tertiary = Color(0xFF80D9E7),
+    background = Color(0xFF0B0D12),
+    onBackground = Color(0xFFE6EAF2),
+    surface = Color(0xFF141820),
+    onSurface = Color(0xFFE6EAF2),
+    surfaceVariant = Color(0xFF232A36),
+    onSurfaceVariant = Color(0xFFAEB7C6),
+    surfaceDim = Color(0xFF0B0D12),
+    surfaceBright = Color(0xFF303742),
+    surfaceContainerLowest = Color(0xFF080B10),
+    surfaceContainerLow = Color(0xFF10141B),
+    surfaceContainer = Color(0xFF181D26),
+    surfaceContainerHigh = Color(0xFF202632),
+    surfaceContainerHighest = Color(0xFF2A303C),
+    outline = Color(0xFF7C8798),
+    outlineVariant = Color(0xFF343C49),
+)
 
-
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NasaGalleryTheme(
-    content: @Composable () -> Unit
-) {
-    MaterialTheme {
-        CompositionLocalProvider(
-            LocalRippleConfiguration provides NasaGalleryRippleConfiguration,
-            content = content
-        )
-    }
+fun NasaGalleryTheme(content: @Composable () -> Unit) {
+    MaterialTheme(colorScheme = NasaGalleryColors, content = content)
 }
-

@@ -4,11 +4,12 @@ import android.app.Application
 import app.nasagallery.di.AppModule
 import org.koin.android.ext.koin.androidContext
 import org.koin.android.ext.koin.androidLogger
-import org.koin.core.context.startKoin
+import org.koin.plugin.module.dsl.startKoin
+import org.koin.core.annotation.KoinApplication
 import timber.log.Timber
-import org.koin.ksp.generated.*
 
 
+@KoinApplication(modules = [AppModule::class])
 class NasaGalleryApplication : Application() {
     override fun onCreate() {
         super.onCreate()
@@ -16,10 +17,9 @@ class NasaGalleryApplication : Application() {
         initTimber()
     }
 
-    private fun initKoin() = startKoin {
+    private fun initKoin() = startKoin<NasaGalleryApplication> {
         androidLogger()
         androidContext(this@NasaGalleryApplication)
-        modules(AppModule().module)
     }
 
     private fun initTimber(){

@@ -1,14 +1,23 @@
 package app.nasagallery.detail
 
-import app.nasagallery.common.ImageResource
 import app.nasagallery.common.entity.MediaExplanation
 import app.nasagallery.common.entity.MediaTitle
 import app.nasagallery.common.entity.MediaUrl
 
-data class DetailUIState(
-    val title: MediaTitle,
-    val url: MediaUrl?,
-    val explanation: MediaExplanation,
-)
+sealed interface DetailUIState {
+    data object Loading : DetailUIState
+    data class Error(val canRetry: Boolean) : DetailUIState
+    data class Content(
+        val title: MediaTitle,
+        val media: DetailContent,
+        val explanation: MediaExplanation,
+    ) : DetailUIState
+}
 
-data class ExplanationUI(val text: String, val links: List<LinkSpan>)
+sealed interface DetailContent {
+    data class Image(val url: MediaUrl) : DetailContent
+    data class Video(val url: MediaUrl) : DetailContent
+    data class ExternalVideo(val thumbnailUrl: MediaUrl?, val url: MediaUrl) : DetailContent
+    data class UnavailableVideo(val thumbnailUrl: MediaUrl?) : DetailContent
+    data object Other : DetailContent
+}

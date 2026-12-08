@@ -1,17 +1,19 @@
 plugins {
     id 'com.android.library'
-    id 'org.jetbrains.kotlin.android'
-    id 'org.jetbrains.kotlin.plugin.serialization' version "2.0.21"
-    id 'com.google.devtools.ksp'
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.koin.compiler)
 }
 
 android {
     namespace 'app.nasagallery.data'
-    compileSdk 35
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         minSdk 29
-        targetSdk 35
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles "consumer-rules.pro"
@@ -27,32 +29,20 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-    kotlinOptions {
-        jvmTarget = '17'
-    }
-    sourceSets {
-        main.java.srcDirs += 'src/main/kotlin'
-        test.java.srcDirs += 'src/test/kotlin'
-    }
-    // For KSP
-    libraryVariants.configureEach { variant ->
-        kotlin.sourceSets {
-            getByName(name) {
-                kotlin.srcDir("build/generated/ksp/${variant.name}/kotlin")
-            }
-        }
-    }
 }
 
 dependencies {
-    implementation(project(":common"))
+    testImplementation libs.junit
+    androidTestImplementation libs.ext.junit
+
+    implementation(project(":domain"))
 
     /* Koin */
     implementation libs.koin.android
-    ksp libs.koin.ksp.compiler
     implementation libs.koin.annotations
 
     /*Network*/
+    implementation libs.jsoup
     implementation libs.retrofit
     implementation platform(libs.okhttp.bom)
     implementation libs.okhttp

@@ -3,111 +3,102 @@ package app.nasagallery.home
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.nasagallery.R
-import app.nasagallery.common.ConnectionError
 import app.nasagallery.common.ImageResource
 import app.nasagallery.common.StringHolder
-import app.nasagallery.domain.GetMediaUseCase
-import app.nasagallery.domain.entity.Day
-import app.nasagallery.domain.entity.NasaMediaDomain
-import kotlinx.coroutines.ExperimentalCoroutinesApi
+import app.nasagallery.domain.MediaFailure
+import app.nasagallery.domain.MediaFeed
+import app.nasagallery.domain.MediaRepository
+import app.nasagallery.domain.entity.Media
+import kotlin.time.Clock
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
-import org.koin.android.annotation.KoinViewModel
+import kotlinx.coroutines.launch
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.daysUntil
+import kotlinx.datetime.todayIn
+import org.koin.core.annotation.KoinViewModel
 
 @KoinViewModel
-class HomeViewModel(
-    private val getMedia: GetMediaUseCase
-) : ViewModel() {
+class HomeViewModel(private val repository: MediaRepository, private val clock: Clock) : ViewModel() {
+    private sealed interface RequestState {
+        data object Loading : RequestState
+        data object Idle : RequestState
+        data class Failed(val canRetry: Boolean) : RequestState
+    }
 
-    private val mediaLoadingCount = MutableStateFlow(0)
+    private val requestState = MutableStateFlow<RequestState>(RequestState.Loading)
+    private var loadJob: Job? = null
+    private var lastRequestWasRefresh = true
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    val viewState: StateFlow<HomeUIState> = mediaLoadingCount.flatMapLatest {
-        flow {
-            emit(getLoadingState())
-            emit(getMedia().fold(::onSuccess, ::onFailure))
-        }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUIState.Loading.Initial)
+    val uiState = combine(repository.feed, requestState, ::toUiState)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUIState.Loading.Initial)
+
+    init {
+        load(refresh = true)
+    }
 
     fun onScrollPositionChange(lastVisible: Int?) {
-        val state = (viewState.value as? HomeUIState.Success) ?: return
-        val shouldGetNextData =
-            (lastVisible ?: 0) + ITEMS_TO_END_FETCH_THRESHOLD >= state.items.lastIndex
-        if (shouldGetNextData) requestData()
+        val state = uiState.value as? HomeUIState.Success ?: return
+        if (state.hasMore && (lastVisible ?: 0) + ITEMS_TO_END_FETCH_THRESHOLD >= state.items.lastIndex) {
+            load(refresh = false)
+        }
     }
 
-    fun requestData() = mediaLoadingCount.update { it + 1 }
+    fun requestData() = load(refresh = lastRequestWasRefresh)
 
-    private fun getLoadingState(): HomeUIState.Loading {
-        val currentState = viewState.value
-        return when (currentState) {
-            HomeUIState.Loading.Initial,
-            is HomeUIState.Error.Initial -> HomeUIState.Loading.Initial
+    private fun load(refresh: Boolean) {
+        if (loadJob?.isActive == true) return
+        lastRequestWasRefresh = refresh
+        requestState.value = RequestState.Loading
+        loadJob = viewModelScope.launch {
+            val result = if (refresh) repository.refresh() else repository.loadNextPage()
+            requestState.value = result.fold(
+                onSuccess = { RequestState.Idle },
+                onFailure = { RequestState.Failed((it as? MediaFailure)?.canRetry == true) },
+            )
+        }
+    }
 
-            is HomeUIState.Error.Sequential,
-            is HomeUIState.Loading.Sequential,
-            is HomeUIState.Success -> {
-                val newItems = currentState.items.filterMedia() + GalleryItem.Skeleton()
-                HomeUIState.Loading.Sequential(newItems)
+    private fun toUiState(feed: MediaFeed, request: RequestState): HomeUIState {
+        val items = feed.items.map(::toGalleryItem)
+        return when (request) {
+            RequestState.Loading -> if (items.isEmpty()) HomeUIState.Loading.Initial
+                else HomeUIState.Loading.Sequential(items + GalleryItem.Skeleton())
+            RequestState.Idle -> if (items.isEmpty()) HomeUIState.Empty else HomeUIState.Success(items, feed.hasMore)
+            is RequestState.Failed -> {
+                val message = StringHolder.Resource(R.string.unknown_error)
+                if (items.isEmpty()) HomeUIState.Error.Initial(message, request.canRetry)
+                else HomeUIState.Error.Sequential(items + GalleryItem.Error(message, request.canRetry))
             }
         }
     }
 
-    private fun onFailure(error: Throwable): HomeUIState {
-        val items = viewState.value.items.filterMedia()
-        val loadingState =
-            viewState.value as? HomeUIState.Loading ?: return HomeUIState.Success(items)
-        val canTryAgain = error is ConnectionError
-        return when (loadingState) {
-            is HomeUIState.Loading.Initial -> {
-                HomeUIState.Error.Initial(
-                    StringHolder.Resource(R.string.unknown_error), canTryAgain
-                )
-            }
-
-            is HomeUIState.Loading.Sequential -> {
-                val stringHolder = StringHolder.Resource(R.string.unknown_error)
-                val errorItem = GalleryItem.Error(stringHolder, canTryAgain)
-                HomeUIState.Error.Sequential(items + errorItem)
-            }
+    private fun toGalleryItem(media: Media): GalleryItem.Media {
+        val dayDifference = media.date.daysUntil(clock.todayIn(TimeZone.UTC))
+        val date = when (dayDifference) {
+            0 -> StringHolder.Resource(R.string.today)
+            1 -> StringHolder.Resource(R.string.yesterday)
+            else -> StringHolder.Date(media.date)
         }
-    }
-
-    private fun onSuccess(data: List<NasaMediaDomain>): HomeUIState.Success =
-        HomeUIState.Success(
-            data.map { media ->
-                val dateStringHolder = when (val day = media.day) {
-                    Day.Today -> StringHolder.Resource(R.string.today)
-                    Day.Yesterday -> StringHolder.Resource(R.string.yesterday)
-                    is Day.Other -> StringHolder.Value(day.date)
-                }
-
-                with(media) {
-                    val imageResource = imageUrl?.value
-                        ?.let(ImageResource::Url)
-                        ?: ImageResource.Drawable(R.drawable.ic_planet)
-                    GalleryItem.Media(
-                        id,
-                        day is Day.Today,
-                        dateStringHolder,
-                        title,
-                        imageResource,
-                        isVideo,
-                    )
-                }
-            }
+        val imageUrl = when (media) {
+            is Media.Image -> media.url
+            is Media.Video -> media.thumbnailUrl
+            is Media.Other -> null
+        }
+        return GalleryItem.Media(
+            id = media.id,
+            isToday = dayDifference == 0,
+            date = date,
+            title = media.title,
+            imageResource = imageUrl?.value?.let(ImageResource::Url) ?: ImageResource.Drawable(R.drawable.ic_planet),
+            isVideo = media is Media.Video,
         )
+    }
 
-    private fun List<GalleryItem>.filterMedia() = filterIsInstance<GalleryItem.Media>()
-
-    companion object {
+    private companion object {
         const val ITEMS_TO_END_FETCH_THRESHOLD = 5
     }
 }

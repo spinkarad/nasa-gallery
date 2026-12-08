@@ -1,4 +1,4 @@
-package app.nasagallery.data
+package app.nasagallery.domain.entity
 
 import app.nasagallery.common.entity.MediaExplanation
 import app.nasagallery.common.entity.MediaId
@@ -6,8 +6,7 @@ import app.nasagallery.common.entity.MediaTitle
 import app.nasagallery.common.entity.MediaUrl
 import kotlinx.datetime.LocalDate
 
-
-sealed interface NasaMedia {
+sealed interface Media {
     val id: MediaId
     val date: LocalDate
     val title: MediaTitle
@@ -19,21 +18,27 @@ sealed interface NasaMedia {
         val url: MediaUrl,
         override val title: MediaTitle,
         override val explanation: MediaExplanation,
-    ) : NasaMedia
+    ) : Media
 
     data class Video(
         override val id: MediaId,
         override val date: LocalDate,
-        val url: MediaUrl,
+        val source: VideoSource,
         override val title: MediaTitle,
         override val explanation: MediaExplanation,
-        val thumbnailUrl: MediaUrl,
-    ) : NasaMedia
+        val thumbnailUrl: MediaUrl?,
+    ) : Media
 
     data class Other(
         override val id: MediaId,
         override val date: LocalDate,
         override val title: MediaTitle,
-        override val explanation: MediaExplanation
-    ) : NasaMedia
+        override val explanation: MediaExplanation,
+    ) : Media
+}
+
+sealed interface VideoSource {
+    data class Direct(val url: MediaUrl) : VideoSource
+    data class External(val url: MediaUrl) : VideoSource
+    data object Unavailable : VideoSource
 }
