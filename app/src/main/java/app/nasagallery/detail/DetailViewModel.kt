@@ -1,12 +1,16 @@
 package app.nasagallery.detail
 
-import androidx.core.util.PatternsCompat
 import androidx.lifecycle.ViewModel
-import app.nasagallery.common.ImageResource
+import androidx.lifecycle.viewModelScope
 import app.nasagallery.common.entity.MediaId
-import app.nasagallery.data.MediaRepository
-import app.nasagallery.data.NasaMedia
-import app.nasagallery.R
+import app.nasagallery.domain.MediaFailure
+import app.nasagallery.domain.MediaRepository
+import app.nasagallery.domain.entity.Media
+import app.nasagallery.domain.entity.VideoSource
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import org.koin.core.annotation.KoinViewModel
 import org.koin.core.annotation.InjectedParam
 
@@ -15,18 +19,32 @@ class DetailViewModel(
     @InjectedParam private val id: MediaId,
     private val repository: MediaRepository,
 ) : ViewModel() {
-    val media: DetailUIState?
-        get() = repository.getMedia(id)?.run {
-            val url = when (this) {
-                is NasaMedia.Image -> url
-                is NasaMedia.Video -> thumbnailUrl
-                is NasaMedia.Other -> null
-            }
-            DetailUIState(
-                title, url, explanation,
-                videoUrl = (this as? NasaMedia.Video)?.url,
-                isVideo = this is NasaMedia.Video,
-                externalVideoUrl = (this as? NasaMedia.Video)?.externalUrl,
+    private val mutableUiState = MutableStateFlow<DetailUIState>(DetailUIState.Loading)
+    val uiState = mutableUiState.asStateFlow()
+    private var loadJob: Job? = null
+
+    init {
+        retry()
+    }
+
+    fun retry() {
+        if (loadJob?.isActive == true) return
+        mutableUiState.value = DetailUIState.Loading
+        loadJob = viewModelScope.launch {
+            mutableUiState.value = repository.getMedia(id).fold(
+                onSuccess = { DetailUIState.Content(it.title, toContent(it), it.explanation) },
+                onFailure = { DetailUIState.Error((it as? MediaFailure)?.canRetry == true) },
             )
         }
+    }
+
+    private fun toContent(media: Media): DetailContent = when (media) {
+        is Media.Image -> DetailContent.Image(media.url)
+        is Media.Other -> DetailContent.Other
+        is Media.Video -> when (val source = media.source) {
+            is VideoSource.Direct -> DetailContent.Video(source.url)
+            is VideoSource.External -> DetailContent.ExternalVideo(media.thumbnailUrl, source.url)
+            VideoSource.Unavailable -> DetailContent.UnavailableVideo(media.thumbnailUrl)
+        }
+    }
 }

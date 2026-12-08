@@ -10,13 +10,15 @@ import app.nasagallery.common.entity.MediaTitle
 
 sealed class HomeUIState(open val items: List<GalleryItem>) {
 
+    data object Empty : HomeUIState(emptyList())
+
     val isNotLoading get() = this !is Loading
     sealed class Loading(items: List<GalleryItem>) : HomeUIState(items) {
         object Initial : Loading(skeletonItems)
         class Sequential(items: List<GalleryItem>) : Loading(items)
     }
 
-    class Success(override val items: List<GalleryItem.Media>) : HomeUIState(items)
+    class Success(override val items: List<GalleryItem.Media>, val hasMore: Boolean = true) : HomeUIState(items)
     sealed class Error(items: List<GalleryItem>) : HomeUIState(items) {
         class Initial(val text: StringHolder, val canTryAgain: Boolean) : Error(emptyList())
         class Sequential(items: List<GalleryItem>) : Error(items)

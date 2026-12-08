@@ -1,6 +1,7 @@
 package app.nasagallery.detail
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -10,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeTopAppBar
@@ -20,6 +23,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
@@ -46,7 +51,6 @@ import app.nasagallery.common.entity.MediaExplanation
 import app.nasagallery.common.entity.MediaId
 import app.nasagallery.common.entity.MediaTitle
 import app.nasagallery.common.entity.MediaUrl
-import app.nasagallery.common.isNotNull
 import app.nasagallery.detail.video.DetailVideoPlayer
 import app.nasagallery.detail.video.ExternalVideoPreview
 import cafe.adriel.voyager.core.screen.Screen
@@ -54,51 +58,75 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
+interface DetailScreenActions {
+    fun retry()
+    fun openExternalVideo(url: String)
+}
+
 data class DetailScreen(val id: MediaId) : Screen {
     @Composable
     override fun Content() {
         val viewModel: DetailViewModel = koinViewModel(parameters = { parametersOf(id) })
         val uriHandler = LocalUriHandler.current
-        DetailScreenContent(viewModel.media ?: return, uriHandler::openUri)
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
+        val actions = remember(viewModel, uriHandler) {
+            object : DetailScreenActions {
+                override fun retry() = viewModel.retry()
+                override fun openExternalVideo(url: String) = uriHandler.openUri(url)
+            }
+        }
+        DetailScreenContent(state, actions)
     }
 }
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun DetailScreenContent(state: DetailUIState, onOpenExternalVideo: (String) -> Unit) {
+private fun DetailScreenContent(state: DetailUIState, actions: DetailScreenActions) {
     NasaGalleryTheme {
         val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-            topBar = { DetailTopBar(state.title.value, scrollBehavior) },
+            topBar = {
+                DetailTopBar((state as? DetailUIState.Content)?.title?.value ?: stringResource(R.string.media_details), scrollBehavior)
+            },
             containerColor = MaterialTheme.colorScheme.background,
         ) { innerPadding ->
-            DetailColumn() {
-                val url = state.url?.value
-                Box(Modifier.padding(top = innerPadding.calculateTopPadding())) {
-                    if (state.videoUrl != null) {
-                        DetailVideoPlayer(state.videoUrl.value, Modifier.fillMaxWidth())
-                    } else if (state.externalVideoUrl != null) {
-                        ExternalVideoPreview(
-                            thumbnailUrl = url,
-                            onPlayClick = { onOpenExternalVideo(state.externalVideoUrl.value) },
-                        )
-                    } else if (url.isNotNull()) {
-                        Image(url)
+            when (state) {
+                DetailUIState.Loading -> Box(Modifier.fillMaxSize().padding(innerPadding)) {
+                    CircularProgressIndicator(Modifier.align(Alignment.Center))
+                }
+                is DetailUIState.Error -> Column(
+                    Modifier.fillMaxSize().padding(innerPadding),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(stringResource(R.string.unknown_error), color = MaterialTheme.colorScheme.onSurface)
+                    if (state.canRetry) OutlinedButton(onClick = actions::retry) {
+                        Text(stringResource(R.string.try_again))
                     }
-                    if (!state.isVideo) GradientBox(Modifier.align(Alignment.BottomCenter))
-                    if (!state.isVideo) GradientBox(
-                        Modifier
-                            .rotate(180f)
-                            .align(Alignment.TopCenter))
                 }
-                if (state.isVideo && state.videoUrl == null && state.externalVideoUrl == null) {
-                    Text(stringResource(R.string.video_unavailable), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                is DetailUIState.Content -> DetailColumn {
+                    Box(Modifier.padding(top = innerPadding.calculateTopPadding())) {
+                        when (val media = state.media) {
+                            is DetailContent.Image -> {
+                                Image(media.url.value)
+                                GradientBox(Modifier.align(Alignment.BottomCenter))
+                                GradientBox(Modifier.rotate(180f).align(Alignment.TopCenter))
+                            }
+                            is DetailContent.Video -> DetailVideoPlayer(media.url.value, Modifier.fillMaxWidth())
+                            is DetailContent.ExternalVideo -> ExternalVideoPreview(
+                                thumbnailUrl = media.thumbnailUrl?.value,
+                                onPlayClick = { actions.openExternalVideo(media.url.value) },
+                            )
+                            is DetailContent.UnavailableVideo -> Column {
+                                media.thumbnailUrl?.let { Image(it.value) }
+                                Text(stringResource(R.string.video_unavailable), Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            DetailContent.Other -> Unit
+                        }
+                    }
+                    Explanation(state.explanation.value, Modifier.padding(bottom = innerPadding.calculateBottomPadding()))
                 }
-                Explanation(
-                    state.explanation.value,
-                    modifier = Modifier.padding(bottom = innerPadding.calculateBottomPadding())
-                )
             }
         }
     }
@@ -181,12 +209,15 @@ private fun GradientBox(modifier: Modifier = Modifier) {
 @Composable
 private fun DetailScreenPreview() {
     DetailScreenContent(
-        DetailUIState(
+        DetailUIState.Content(
             MediaTitle("Title"),
-            MediaUrl(""),
+            DetailContent.Image(MediaUrl("")),
             MediaExplanation(stringResource(R.string.lorem_ipsum)),
         ),
-        onOpenExternalVideo = {},
+        actions = object : DetailScreenActions {
+            override fun retry() = Unit
+            override fun openExternalVideo(url: String) = Unit
+        },
     )
 }
 

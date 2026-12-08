@@ -50,6 +50,7 @@ dependencies {
     androidTestImplementation libs.ext.junit
 
     implementation(project(":domain"))
+    implementation(project(":data"))
     implementation(project(":common"))
 
     implementation libs.media3.exoplayer

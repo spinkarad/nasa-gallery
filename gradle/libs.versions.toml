@@ -28,6 +28,7 @@ voyagerNavigator = "2.2.21-1.10.3"
 koinCompiler = "1.2.3"
 
 [libraries]
+kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
 media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
 media3-ui-compose = { module = "androidx.media3:media3-ui-compose", version.ref = "media3" }
 jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup" }

@@ -35,7 +35,7 @@ dependencies {
     testImplementation libs.junit
     androidTestImplementation libs.ext.junit
 
-    implementation(project(":common"))
+    implementation(project(":domain"))
 
     /* Koin */
     implementation libs.koin.android

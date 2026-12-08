@@ -73,7 +73,7 @@ object HomeScreen : Screen {
     @Composable
     override fun Content() {
         val viewModel: HomeViewModel = koinViewModel()
-        val state = viewModel.viewState.collectAsStateWithLifecycle().value
+        val state = viewModel.uiState.collectAsStateWithLifecycle().value
         val navigator = LocalNavigator.current
         HomeScreenContent(
             state,
@@ -101,6 +101,9 @@ private fun HomeScreenContent(
         ) { innerPadding ->
 
             when (state) {
+                HomeUIState.Empty -> Box(Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.no_media), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 is HomeUIState.Error.Initial ->
                     ErrorContent(
                         text = state.text.string,
