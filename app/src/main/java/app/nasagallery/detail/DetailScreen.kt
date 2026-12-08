@@ -53,8 +53,6 @@ import app.nasagallery.common.entity.MediaTitle
 import app.nasagallery.common.entity.MediaUrl
 import app.nasagallery.detail.video.DetailVideoPlayer
 import app.nasagallery.detail.video.ExternalVideoPreview
-import cafe.adriel.voyager.core.screen.Screen
-import cafe.adriel.voyager.navigator.LocalNavigator
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -63,31 +61,33 @@ interface DetailScreenActions {
     fun openExternalVideo(url: String)
 }
 
-data class DetailScreen(val id: MediaId) : Screen {
-    @Composable
-    override fun Content() {
-        val viewModel: DetailViewModel = koinViewModel(parameters = { parametersOf(id) })
-        val uriHandler = LocalUriHandler.current
-        val state by viewModel.uiState.collectAsStateWithLifecycle()
-        val actions = remember(viewModel, uriHandler) {
-            object : DetailScreenActions {
-                override fun retry() = viewModel.retry()
-                override fun openExternalVideo(url: String) = uriHandler.openUri(url)
-            }
+@Composable
+fun DetailScreen(id: MediaId, onBackClick: () -> Unit) {
+    val viewModel: DetailViewModel = koinViewModel(parameters = { parametersOf(id) })
+    val uriHandler = LocalUriHandler.current
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val actions = remember(viewModel, uriHandler) {
+        object : DetailScreenActions {
+            override fun retry() = viewModel.retry()
+            override fun openExternalVideo(url: String) = uriHandler.openUri(url)
         }
-        DetailScreenContent(state, actions)
     }
+    DetailScreenContent(state, actions, onBackClick)
 }
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun DetailScreenContent(state: DetailUIState, actions: DetailScreenActions) {
+private fun DetailScreenContent(
+    state: DetailUIState,
+    actions: DetailScreenActions,
+    onBackClick: () -> Unit,
+) {
     NasaGalleryTheme {
         val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
         Scaffold(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
             topBar = {
-                DetailTopBar((state as? DetailUIState.Content)?.title?.value ?: stringResource(R.string.media_details), scrollBehavior)
+                DetailTopBar((state as? DetailUIState.Content)?.title?.value ?: stringResource(R.string.media_details), scrollBehavior, onBackClick)
             },
             containerColor = MaterialTheme.colorScheme.background,
         ) { innerPadding ->
@@ -134,8 +134,11 @@ private fun DetailScreenContent(state: DetailUIState, actions: DetailScreenActio
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
-private fun DetailTopBar(text: String, scrollBehavior: TopAppBarScrollBehavior) {
-    val navigator = LocalNavigator.current
+private fun DetailTopBar(
+    text: String,
+    scrollBehavior: TopAppBarScrollBehavior,
+    onBackClick: () -> Unit,
+) {
     LargeTopAppBar(
         scrollBehavior = scrollBehavior,
         colors = TopAppBarDefaults.topAppBarColors(
@@ -143,7 +146,7 @@ private fun DetailTopBar(text: String, scrollBehavior: TopAppBarScrollBehavior) 
             scrolledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
         ),
         navigationIcon = {
-            IconButton(onClick = { navigator?.pop() }) {
+            IconButton(onClick = onBackClick) {
                 CommonIcon(R.drawable.arrow_back, tint = MaterialTheme.colorScheme.onSurface)
             }
         },
@@ -218,6 +221,7 @@ private fun DetailScreenPreview() {
             override fun retry() = Unit
             override fun openExternalVideo(url: String) = Unit
         },
+        onBackClick = {},
     )
 }
 

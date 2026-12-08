@@ -43,6 +43,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.nasagallery.NasaGalleryTheme
 import app.nasagallery.R
@@ -59,9 +60,6 @@ import app.nasagallery.common.alpha30
 import app.nasagallery.common.entity.MediaId
 import app.nasagallery.common.entity.MediaTitle
 import app.nasagallery.common.lastVisibleItem
-import app.nasagallery.detail.DetailScreen
-import cafe.adriel.voyager.core.screen.Screen
-import cafe.adriel.voyager.navigator.LocalNavigator
 import com.google.accompanist.placeholder.PlaceholderHighlight
 import com.google.accompanist.placeholder.placeholder
 import com.google.accompanist.placeholder.shimmer
@@ -69,19 +67,16 @@ import kotlinx.datetime.LocalDate
 import org.koin.androidx.compose.koinViewModel
 
 
-object HomeScreen : Screen {
-    @Composable
-    override fun Content() {
-        val viewModel: HomeViewModel = koinViewModel()
-        val state = viewModel.uiState.collectAsStateWithLifecycle().value
-        val navigator = LocalNavigator.current
-        HomeScreenContent(
-            state,
-            { navigator?.push(DetailScreen(it)) },
-            viewModel::requestData,
-            viewModel::onScrollPositionChange,
-        )
-    }
+@Composable
+fun HomeScreen(onItemClick: (MediaId) -> Unit) {
+    val viewModel: HomeViewModel = koinViewModel()
+    val state = viewModel.uiState.collectAsStateWithLifecycle().value
+    HomeScreenContent(
+        state,
+        onItemClick,
+        viewModel::requestData,
+        viewModel::onScrollPositionChange,
+    )
 }
 
 @Composable
@@ -179,7 +174,7 @@ private fun ImageItem(
     listState: LazyListState, onItemClick: (MediaId) -> Unit,
     onScrollPositionChange: (Int) -> Unit,
 ) {
-    val onClick = { onItemClick(item.id) }
+    val onClick = dropUnlessResumed { onItemClick(item.id) }
     val lastVisible =
         remember { derivedStateOf { listState.lastVisibleItem } }
     SideEffect {

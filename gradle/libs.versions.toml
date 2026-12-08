@@ -22,8 +22,7 @@ okhttpBom = "5.5.1"
 retrofit = "3.0.0"
 sandwich = "2.4.0"
 timber = "5.0.1"
-# The Kotlin/Compose-versioned release guards events after screen lifecycle disposal.
-voyagerNavigator = "2.2.21-1.10.3"
+navigation3 = "1.2.2"
 
 koinCompiler = "1.2.3"
 
@@ -64,9 +63,9 @@ timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }
 ui-tooling = { module = "androidx.compose.ui:ui-tooling" }
 ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }
 
-# Voyager
-voyager-navigator = { module = "cafe.adriel.voyager:voyager-navigator", version.ref = "voyagerNavigator" }
-voyager-transition = { module = "cafe.adriel.voyager:voyager-transitions", version.ref = "voyagerNavigator" }
+navigation3-runtime = { module = "androidx.navigation3:navigation3-runtime", version.ref = "navigation3" }
+navigation3-ui = { module = "androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
+lifecycle-viewmodel-navigation3 = { module = "androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "lifecycleViewmodelCompose" }
 
 coil-network-okhttp = { module = "io.coil-kt.coil3:coil-network-okhttp", version.ref = "coilCompose" }
 

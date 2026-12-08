@@ -22,7 +22,7 @@ The app consumes [nasa apod api](https://api.nasa.gov/assets/files/apod/APOD-API
   network data.
 * Uses [Koin](https://insert-koin.io/) for dependency injection
 * [Coil](https://coil-kt.github.io/coil/) for loading images from network.
-* Navigation is handled by [Voyager](https://github.com/adrielcafe/voyager)
+* Navigation is handled by [Jetpack Navigation 3](https://developer.android.com/guide/navigation/navigation-3)
 
 ### Screens
 
