@@ -10,6 +10,23 @@
 | :---: | :---: | :---: |
 | <img src="screenshots/gallery-2026-12-08.png" alt="Dark gallery with daily space images and video entries" width="260" /> | <img src="screenshots/image-detail-2026-12-08.png" alt="Andromeda image detail with its explanation and links" width="260" /> | <img src="screenshots/video-detail-2026-12-08.png" alt="Native video detail with a single play or pause control" width="260" /> |
 
+## Architecture
+
+```text
+:ui ──→ :domain ←── :data
+```
+
+* `:ui`: Screens, ViewModels, navigation, and playback.
+* `:domain`: Pure Kotlin models, repository contracts, business rules, and use cases.
+* `:data`: Networking, mapping, caching, and pagination.
+* `:app`: Application startup and DI wiring.
+
+Build and test from the project root:
+
+```sh
+./gradlew :app:assembleDebug :app:testDebugUnitTest :data:testDebugUnitTest :domain:test :ui:lintDebug
+```
+
 ## Tech stack
 
 * Entirely written in [Kotlin](https://kotlinlang.org/).

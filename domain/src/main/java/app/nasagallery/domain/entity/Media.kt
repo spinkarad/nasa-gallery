@@ -1,9 +1,5 @@
 package app.nasagallery.domain.entity
 
-import app.nasagallery.common.entity.MediaExplanation
-import app.nasagallery.common.entity.MediaId
-import app.nasagallery.common.entity.MediaTitle
-import app.nasagallery.common.entity.MediaUrl
 import kotlinx.datetime.LocalDate
 
 sealed interface Media {
@@ -41,4 +37,15 @@ sealed interface VideoSource {
     data class Direct(val url: MediaUrl) : VideoSource
     data class External(val url: MediaUrl) : VideoSource
     data object Unavailable : VideoSource
+
+    companion object {
+        fun select(directUrls: List<MediaUrl>, externalUrl: MediaUrl?): VideoSource {
+            val directUrl = directUrls.firstOrNull { it.value.startsWith("https://") }
+            return when {
+                directUrl != null -> Direct(directUrl)
+                externalUrl?.value?.startsWith("https://") == true -> External(externalUrl)
+                else -> Unavailable
+            }
+        }
+    }
 }

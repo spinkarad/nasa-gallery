@@ -1,8 +1,6 @@
 plugins {
     id 'com.android.application'
     alias(libs.plugins.koin.compiler)
-    alias(libs.plugins.compose.compiler)
-    alias(libs.plugins.kotlin.serialization)
 }
 
 android {
@@ -35,12 +33,19 @@ android {
     }
 
     buildFeatures {
-        compose true
         buildConfig true
     }
 }
 
 dependencies {
+    implementation(project(":ui"))
+    implementation(project(":data"))
+    implementation(project(":domain"))
+
+    implementation libs.timber
+    implementation libs.koin.android
+    implementation libs.koin.annotations
+
     testImplementation libs.junit
     testImplementation libs.mockwebserver
     testImplementation libs.kotlinx.coroutines.test
@@ -48,43 +53,6 @@ dependencies {
     testImplementation libs.retrofit
     testImplementation libs.retrofit2.kotlinx.serialization.converter
     testImplementation libs.sandwich
+    testImplementation libs.lifecycle.viewmodel.ktx
     androidTestImplementation libs.ext.junit
-
-    implementation(project(":domain"))
-    implementation(project(":data"))
-    implementation(project(":common"))
-
-    implementation libs.media3.exoplayer
-    implementation libs.media3.ui.compose
-    implementation libs.core.ktx
-    implementation libs.appcompat
-    implementation libs.material3
-    implementation libs.timber
-    implementation libs.kotlinx.datetime
-    implementation libs.navigation3.runtime
-    implementation libs.navigation3.ui
-    implementation libs.lifecycle.viewmodel.navigation3
-    implementation libs.kotlinx.serialization.json
-
-    /* Compose */
-    implementation platform(libs.compose.bom)
-    implementation libs.activity.compose
-    implementation libs.lifecycle.viewmodel.compose
-    implementation libs.lifecycle.viewmodel.ktx
-    implementation libs.lifecycle.runtime.compose
-    implementation libs.coil.compose
-    implementation libs.coil.network.okhttp
-    implementation libs.accompanist.placeholder.material
-    // Android Studio Preview support
-    implementation libs.ui.tooling.preview
-    debugImplementation libs.ui.tooling
-
-
-    /* Koin */
-    implementation libs.koin.android
-    implementation libs.koin.annotations
-    implementation libs.koin.androidx.compose
-
-
 }
-
